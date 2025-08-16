@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ランダム漢字生成</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="index.js"></script>
+  </head>
+  <body class="bg-gradient-to-br from-indigo-500 to-purple-600 h-screen flex items-center justify-center p-10">
+    <div class="bg-white rounded-3xl shadow-2xl w-full h-full flex flex-col overflow-hidden">
+
+      <div class="w-fit bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-semibold inline-block mt-6 ml-6">Step:1 ランダム文字列を生成</div>
+      <div class="flex flex-row items-center justify-center gap-6 text-center p-8">
+        <div class="text-xl font-bold text-gray-600 whitespace-nowrap">https://example.com/doc?id=</div>
+        <div id="result" class="whitespace-nowrap w-full bg-gray-50 border-2 border-gray-200 rounded-2xl p-2 min-h-[80px] flex items-center justify-center text-3xl font-mono font-bold text-gray-700 tracking-widest break-all"></div>
+        <button id="generateBtn" class="whitespace-nowrap bg-gradient-to-r from-red-500 to-orange-500 text-white px-10 py-3 text-xl font-semibold rounded-full hover:scale-105 transition-transform duration-300 shadow-lg hover:shadow-xl">
+          生成
+        </button>
+      </div>
+
+      <hr class="border-gray-300 border-dashed" />
+
+      <div class="flex-1 grid grid-cols-2 gap-6 p-6">
+        <div class="border-r border-gray-300 border-dashed pr-8">
+          <div class="bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-semibold inline-block">Step:2 今のランダム文字列を数値化</div>
+          <div class="w-full flex flex-col items-center gap-4 mt-4">
+            <button id="convertBtn" class="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-6 py-2.5 text-lg font-semibold rounded-full hover:scale-105 transition-transform duration-300 shadow-lg">
+              文字列をインデックスに変換
+            </button>
+            <div id="indexResult" class="w-full bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 min-h-[60px] text-lg font-mono leading-relaxed flex-1 overflow-y-auto"></div>
+            <button id="copyBtn" class="bg-gray-500 text-white px-5 py-2 rounded-full hover:bg-gray-600 transition-colors duration-300" style="display: none">
+              クリップボードにコピー
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4 items-start w-full">
+          <div class="w-fit bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-semibold inline-block">Step:3 次のランダム文字列を予測</div>
+          <div class=" w-full flex-1 flex flex-col gap-3">
+            <textarea
+              id="indexInput"
+              placeholder="インデックス数値を改行区切りで入力してください&#10;例:&#10;123&#10;456&#10;789"
+              class="flex-1 p-3 border-2 border-gray-300 rounded-xl font-mono text-base resize-none focus:border-blue-500 focus:outline-none"
+            ></textarea>
+            <button id="indexToKanjiBtn" class="bg-gradient-to-r from-green-500 to-emerald-500 text-white px-6 py-2.5 text-lg font-semibold rounded-full hover:scale-105 transition-transform duration-300 shadow-lg">
+              文字列に変換
+            </button>
+          </div>
+          <div class="font-bold">次のランダム文字列は↓</div>
+          <div id="convertedResult" class=" w-full bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 text-2xl font-bold text-gray-700 tracking-wide break-all font-mono text-center min-h-[60px] flex items-center justify-center"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentKanjiString = "";
+      let currentIndexes = "";
+
+      document
+        .getElementById("generateBtn")
+        .addEventListener("click", function () {
+          const randomString = generateRandomString(20);
+          document.getElementById("result").textContent = randomString;
+          currentKanjiString = randomString;
+
+          // インデックス表示とコピーボタンをリセット
+          document.getElementById("indexResult").textContent = "";
+          document.getElementById("copyBtn").style.display = "none";
+        });
+
+      document
+        .getElementById("convertBtn")
+        .addEventListener("click", function () {
+          if (!currentKanjiString) {
+            alert("まず漢字を生成してください");
+            return;
+          }
+
+          try {
+            const indexes = [];
+            for (let i = 0; i < currentKanjiString.length; i++) {
+              const char = currentKanjiString[i];
+              const index = getCharIndex(char);
+              indexes.push(index);
+            }
+
+            currentIndexes = indexes.join("\n");
+            document.getElementById("indexResult").textContent = currentIndexes;
+            document.getElementById("copyBtn").style.display = "inline-block";
+          } catch (error) {
+            alert("変換エラー: " + error.message);
+          }
+        });
+
+      document.getElementById("copyBtn").addEventListener("click", function () {
+        navigator.clipboard
+          .writeText(currentIndexes)
+          .then(function () {
+            const btn = document.getElementById("copyBtn");
+            const originalText = btn.textContent;
+            btn.textContent = "コピー完了！";
+            btn.style.backgroundColor = "#28a745";
+
+            setTimeout(function () {
+              btn.textContent = originalText;
+              btn.style.backgroundColor = "#6c757d";
+            }, 2000);
+          })
+          .catch(function () {
+            alert("クリップボードへのコピーに失敗しました");
+          });
+      });
+
+      document
+        .getElementById("indexToKanjiBtn")
+        .addEventListener("click", function () {
+          const input = document.getElementById("indexInput").value.trim();
+          if (!input) {
+            alert("インデックス数値を入力してください");
+            return;
+          }
+
+          try {
+            const indexLines = input
+              .split("\n")
+              .map((line) => line.trim())
+              .filter((line) => line !== "");
+            const convertedChars = [];
+
+            for (const indexStr of indexLines) {
+              const index = parseInt(indexStr, 10);
+              if (isNaN(index)) {
+                throw new Error(`無効な数値: "${indexStr}"`);
+              }
+              if (index < 0 || index >= chars.length) {
+                throw new Error(
+                  `インデックス範囲外: ${index} (0-${
+                    chars.length - 1
+                  }の範囲で入力してください)`
+                );
+              }
+              convertedChars.push(chars[index]);
+            }
+
+            const result = convertedChars.join("");
+            document.getElementById("convertedResult").textContent = result;
+          } catch (error) {
+            alert("変換エラー: " + error.message);
+          }
+        });
+    </script>
+  </body>
+</html>
